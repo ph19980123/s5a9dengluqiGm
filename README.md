@@ -3,7 +3,7 @@
 **DNF（地下城与勇士）95 级自建服务端 · 客户端登录器 · GM 网页工作台 · 品牌包生成器**
 
 S5A9 是一套完整的私服技术栈：用 C# / .NET 10 重新实现的服务端（登录、频道、城镇、副本、组队、商城、
-邮件、公会、拍卖……），配套三套 Windows 客户端入口（原生 WinForms 登录器、WebView2 界面壳、品牌包生成器），
+邮件、公会、拍卖……），配套 Windows 客户端入口（WebView2 界面壳 + 品牌包生成器；原生 WinForms 登录器已退役，源码仅作为共享核心的编译来源保留，不再分发），
 以及一个只跑在服务端本机/内网的 HTTPS GM 工作台。
 
 > **用途声明**：本项目仅用于**技术研究与私服自建**。仓库内**不包含任何官方客户端资源**——没有
@@ -23,7 +23,7 @@ S5A9 是一套完整的私服技术栈：用 C# / .NET 10 重新实现的服务�
 | **服务端** `src/Server/DfoServer` | 频道服 / 游戏服 / 原生端口 / 充值 HTTP / GM HTTPS 全部在一个进程内多路复用；数据落 SQLite；PVF 由 `PvfLib` 解析 | .NET 10，ASP.NET Core（仅用 Kestrel），Microsoft.Data.Sqlite |
 | **PvfLib** `src/Tools/PvfLib` | `.pvf` 归档与脚本 token 解析库（装备、技能、副本、任务、光环、随机属性……） | .NET 10 |
 | **ArchitectureCheck** `src/Tools/ArchitectureCheck` | Roslyn 分析器：编译期强制分层依赖（`Game` 不许反向依赖 `Network` 等） | Roslyn（随 SDK 提供） |
-| **登录器（原生）** `launcher/native` | WinForms 登录器：账号登录、改密、选服、拉起客户端、GM 入口 | .NET 10 WinForms |
+| **登录器（原生，已退役）** `launcher/native` | 早期 WinForms 登录器。**不再分发、不再维护**；源码仍被 `launcher/core` 以 `<Compile Include="..\S5A9Launcher\*.cs" />` 链接编译（`ClientInspector` / `GameLaunch` 等共享实现），**不要删除该目录** | .NET 10 WinForms |
 | **登录器（Web 壳）** `launcher/web` | WebView2 承载的同一套功能，界面是 HTML/CSS/JS | .NET 10 WinForms + WebView2 |
 | **共享核心** `launcher/core` | 两台登录器共用的登录协议、设备指纹、凭据加密、客户端拉起、规则校验 | .NET 10 |
 | **生成器** `launcher/generator` | 品牌包生成器：把服务器地址/端口/注册令牌编译期烘焙进登录器、替换图标与版本号、重新签名出包 | .NET 10 WinForms + WebView2 |
@@ -99,7 +99,7 @@ S5A9 的主要改动（按模块）：
 │  ├─ global.json               SDK 版本约束（10.0.100，rollForward latestFeature）
 │  └─ start-server.sh / .bat    启动脚本
 ├─ launcher/
-│  ├─ native/                   原生 WinForms 登录器（+ Directory.Build.targets 签名钩子）
+│  ├─ native/                   原生 WinForms 登录器（已退役；源码被 core 链接编译，勿删）
 │  ├─ web/                      WebView2 壳（ui/ 为前端资源）
 │  ├─ core/                     共享核心（登录协议/设备指纹/DPAPI/拉起客户端）
 │  ├─ generator/                品牌包生成器
@@ -336,6 +336,7 @@ systemctl daemon-reload && systemctl enable --now s5a9
 6. **注册限流状态只在内存**：重启后锁定清零；跨实例不共享。
 7. **上游客户端插件需要补丁才能在本类环境工作**：`插件/RSFeatures` 的图标点不动 / 面板不弹 / 统计状态卡住，
    三处修法与补丁见 §10。
+8. **原生 WinForms 登录器已退役**：不再产出、不再随发布包分发；对外分发统一为「生成器 → 品牌包 → 包内 WebView2 登录器」。源码目录保留（`launcher/core` 链接编译其中共享实现），改动请只改 Web 壳与 Core。
 
 ## 10. 客户端插件（RSFeatures）修复记录
 
