@@ -217,6 +217,8 @@ systemctl daemon-reload && systemctl enable --now s5a9
   与 `--gm-token` 相同会被拒绝启动。
 - **GM 管理员口令**：首次用 `--gm-admin-set-password`，之后改密同样用它（或直接改 `Data/gm-admin.json`）；
   环境变量 `S5A9_GM_ADMIN_PASSWORD` 等价。
+  > 版本提醒：已发布的 **2.1.1** 二进制里，命令行白名单还没包含 `--gm-admin-set-password`，直接传会报「未知命令」；
+  > 那个版本请用环境变量 `S5A9_GM_ADMIN_PASSWORD` 首次创建，或按 `docs/开服商与运维手册.md` 第三节重写 `gm-admin.json`。本仓库 master 已修，重新编译即可用。
 - 端口若走 NAT/云安全组，记得放通 `15100/15101/15104/15106/15300-15343 TCP` 与 `15200-15263 UDP`。
 
 ### 6.3 常用启动参数
