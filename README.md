@@ -334,8 +334,20 @@ systemctl daemon-reload && systemctl enable --now s5a9
 5. **生成器是 GUI 宿主**：`--generate` 不会自行退出，自动化需用 `tools/` 下的包装脚本
    （引号 + stdio 重定向 + 轮询日志 + 收尾杀进程）。
 6. **注册限流状态只在内存**：重启后锁定清零；跨实例不共享。
+7. **上游客户端插件需要补丁才能在本类环境工作**：`插件/RSFeatures` 的图标点不动 / 面板不弹 / 统计状态卡住，
+   三处修法与补丁见 §10。
 
-## 10. 快速开始
+## 10. 客户端插件（RSFeatures）修复记录
+
+上游 `插件/RSFeatures` 只走「`SetWindowsHookEx` + `PostMessage`」一条路线。在**消息循环不经过常规钩子链**的
+客户端环境里（Win10 19045 实测：心跳 `get=0 call=0 getAll=0 callAll=0`，控制器线程已投递上万条消息却无人消费），
+会连锁出现三个症状：右侧图标点了没反应 → 订阅通了面板仍不弹 → 统计面板永久停在「正在安排统计查询请稍候……」。
+三处增量改动（直连订阅 / 内联点击 + 线程消息回投 / 查询心跳）与完整判定日志见
+[plugins/RSFeatures-fix](plugins/RSFeatures-fix/README.md)，补丁为
+[features.cpp.v4v5v6.patch](plugins/RSFeatures-fix/patches/features.cpp.v4v5v6.patch)（相对上游 20 个 hunk）。
+上游当前 HEAD 没有对应修复；本补丁在钩子正常工作的机器上不参与任何逻辑。
+
+## 11. 快速开始
 
 ```bash
 # 1) 构建服务端并发布
