@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>S5A9Gen</AssemblyName>
+    <RootNamespace>S5A9Gen</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <NoWarn>$(NoWarn);WFO1000;CS8618</NoWarn>
+
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishReadyToRun>false</PublishReadyToRun>
+
+    <Version>1.22.2</Version>
+    <FileVersion>1.22.2.0</FileVersion>
+    <AssemblyVersion>1.22.2.0</AssemblyVersion>
+    <Product>S5A9 登录器生成器</Product>
+    <Description>S5A9 95 级登录器生成器（生成 WebView2 富界面登录器包）</Description>
+    <Company>S5A9 Studio</Company>
+    <Copyright>© S5A9 Studio</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 素材目录（v1.22 起叫 资源文件；旧名 payload 仍兼容，启动时会自动改名）不参与编译 -->
+    <Compile Remove="资源文件\**" />
+    <Compile Remove="payload\**" />
+    <Compile Remove="预览目录\**" />
+  </ItemGroup>
+
+  <!-- 品牌实时预览：用和产物完全同一套 ui\ 在 WebView2 里渲染（app.local 虚拟主机 + 临时 brand.json）。
+       缺 WebView2 运行时只影响预览区，生成流程不依赖它。 -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <!-- 只用 WinForms 控件；WPF 控件程序集会把 WindowsBase 5.0 引进来，与 net10 的 4.0 打架（MSB3277） -->
+    <Reference Remove="Microsoft.Web.WebView2.Wpf" />
+    <Reference Remove="Microsoft.Web.WebView2.Wpf, Version=1.0.4370.26, Culture=neutral, PublicKeyToken=2a8ab48044d2601e" />
+  </ItemGroup>
+
+  <Target Name="S5A9GenDropWpfReference" AfterTargets="ResolvePackageAssets" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- 资源文件\ 是打素材包：Web 登录器 + ui\ + 随包 CA + 运行时，随生成器一起分发（旧包叫 payload\，仍兼容） -->
+  <ItemGroup>
+    <Content Include="资源文件\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <!-- 素材包必须留在 exe 外面的 资源文件\ 目录：单文件打包会把里面的 exe/dll 吞进主程序，
+           运行时 EnsurePayloadDir() 就找不到素材（曾经踩过）。 -->
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Include="payload\**\*.*" Condition="Exists('payload')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+  </ItemGroup>
+
+</Project>

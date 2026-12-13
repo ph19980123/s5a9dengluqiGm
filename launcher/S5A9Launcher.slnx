@@ -1,0 +1,12 @@
+<Solution>
+  <!--
+    S5A9 Windows 端解决方案（登录器 / WebView2 壳 / 共享核心 / 品牌包生成器）。
+      dotnet build S5A9Launcher.slnx -c Release
+    只有 Windows 能直接构建（TargetFramework=net10.0-windows）；
+    非 Windows 主机需要 -p:EnableWindowsTargeting=true 且只能编译、不能运行。
+  -->
+  <Project Path="core/S5A9Launcher.Core.csproj" />
+  <Project Path="native/S5A9Launcher.csproj" />
+  <Project Path="web/S5A9Launcher.Web.csproj" />
+  <Project Path="generator/S5A9Gen.csproj" />
+</Solution>

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>S5A9 登录器</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app" class="theme-dark">
+
+  <!-- ========== 背景大图层 ========== -->
+  <div class="bg">
+    <img id="bg-main" class="bg-img" src="img/bg-dark.png" alt="">
+    <img id="bg-alt" class="bg-img" src="img/bg-light.png" alt="">
+    <!-- v1.14：壁纸层（内置三张 / 生成器品牌图 brand.png），src 由 app.js 按 ui.json 设置 -->
+    <div id="bg-wall" class="bg-img" role="presentation"></div>
+    <div class="bg-glow"></div>
+    <div class="bg-scan"></div>
+    <div class="bg-vignette"></div>
+    <div class="bg-grain"></div>
+  </div>
+
+  <!-- ========== 自绘标题栏 ========== -->
+  <header class="titlebar" id="titlebar">
+    <div class="tb-title" id="tb-title">再战魔界 · S5A9 登录器</div>
+    <div class="tb-btns">
+      <button class="wb wall" id="btn-wall" title="打开 / 收起底部壁纸条" aria-label="切换壁纸">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v9.2l4.4-4.4 3.1 3.1 3.2-3.9L19 15V7H5Zm3.2 1.1a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2Z"/>
+        </svg>
+        <span class="wall-name" id="wall-label">壁纸</span>
+      </button>
+      <button class="wb" id="btn-settings" title="设置" aria-label="设置">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Zm8.2-2.1c.06-.45.09-.92.09-1.4s-.03-.95-.1-1.4l2.02-1.55-2-3.46-2.36.95a8.2 8.2 0 0 0-2.42-1.4L15.1 2.6h-4l-.34 2.5a8.2 8.2 0 0 0-2.42 1.4L6 5.55l-2 3.46L6 10.6c-.07.45-.1.92-.1 1.4s.03.95.1 1.4l-2.02 1.55 2 3.46 2.36-.95a8.2 8.2 0 0 0 2.42 1.4l.34 2.5h4l.34-2.5a8.2 8.2 0 0 0 2.42-1.4l2.36.95 2-3.46-2.02-1.55Z"/>
+        </svg>
+      </button>
+      <button class="wb" id="btn-min" title="最小化" aria-label="最小化"><svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M4 11h16v2H4z"/></svg></button>
+      <button class="wb" id="btn-max" title="最大化" aria-label="最大化"><svg viewBox="0 0 24 24" width="13" height="13"><path fill="none" stroke="currentColor" stroke-width="2" d="M5 5h14v14H5z"/></svg></button>
+      <button class="wb close" id="btn-close" title="关闭" aria-label="关闭"><svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </header>
+
+  <!-- ========== 主舞台：左品牌+信息卡 / 右登录卡（v1.20 布局钉死，换壁纸只换图不换边） ========== -->
+  <div class="stage" id="stage">
+
+  <!-- 左侧栏：Logo + 胶囊 + 版本角标 + 信息卡（信息卡永远贴在左下角） -->
+  <div class="side">
+  <div class="brand">
+    <div class="logo">
+      <div class="logo-mark" id="logo-mark">S5A9</div>
+      <img class="logo-img hidden" id="logo-img" src="" alt="">
+      <div class="logo-txt">
+        <div class="logo-cn" id="logo-cn">再战魔界</div>
+        <div class="logo-en">ARAD · LEVEL 95</div>
+      </div>
+    </div>
+    <div class="capsule" id="capsule"><span class="cap-dot"></span><span id="capsule-text">95 级 · 本地联机</span></div>
+    <div class="verline" id="verline">95 级版本 · 巴卡尔攻坚战 · S5A9</div>
+  </div>
+
+  <!-- ========== 左下：信息卡 ========== -->
+  <section class="info-card glass" id="info-card">
+    <div class="ic-head">
+      <h1 id="card-title">95 级版本</h1>
+      <h2 id="card-subtitle">阿拉德再启程</h2>
+      <p class="ic-tagline" id="card-tagline">巴卡尔 · 攻坚战 · 本地联机</p>
+    </div>
+    <nav class="tabs" id="info-tabs">
+      <button class="tab active" data-tab="all">综合</button>
+      <button class="tab" data-tab="update">更新</button>
+      <button class="tab" data-tab="guide">指南</button>
+    </nav>
+    <ul class="notice-list" id="notice-list"></ul>
+  </section>
+  </div><!-- /.side -->
+
+  <!-- ========== 右栏：登录卡（永远在右，任何壁纸下不换边） ========== -->
+  <section class="login-card glass" id="login-card">
+    <div class="lc-tabs">
+      <button class="lc-tab active" data-pane="login">开始游戏</button>
+      <button class="lc-tab" data-pane="tools">快捷工具</button>
+    </div>
+
+    <div class="lc-body">
+      <!-- 登录 / 注册 -->
+      <div class="pane" data-pane="login">
+        <div class="seg" id="auth-seg">
+          <button class="seg-btn active" data-mode="login">账号登录</button>
+          <button class="seg-btn" data-mode="register" id="seg-reg">账号注册</button>
+        </div>
+
+        <label class="field">
+          <span class="fi">账号</span>
+          <input id="in-account" type="text" maxlength="30" spellcheck="false" autocomplete="off" placeholder="请输入账号">
+        </label>
+
+        <label class="field">
+          <span class="fi">密码</span>
+          <input id="in-password" type="password" autocomplete="off" placeholder="6–64 个字符">
+          <button type="button" class="eye" id="btn-eye">显示</button>
+          <div class="fld-err" id="err-password"></div>
+        </label>
+
+        <label class="field only-register hidden">
+          <span class="fi">确认</span>
+          <input id="in-confirm" type="password" autocomplete="off" placeholder="请再次输入密码（6–64 个字符）">
+          <div class="fld-err" id="err-confirm"></div>
+        </label>
+
+        <div class="row-between">
+          <div class="chks">
+            <label class="chk"><input type="checkbox" id="chk-account" checked><i></i><span>记住账号</span></label>
+            <label class="chk"><input type="checkbox" id="chk-password"><i></i><span>记住密码</span></label>
+          </div>
+          <a class="link" id="lnk-register">注册账号</a>
+          <a class="link" id="lnk-changepw" style="margin-left:10px">修改密码</a>
+        </div>
+
+        <div class="lamps">
+          <div class="lamp" id="lamp-server"><span class="bulb"></span><span class="lamp-t">服务端启动中</span></div>
+          <div class="lamp" id="lamp-game"><span class="bulb"></span><span class="lamp-t">游戏未运行</span></div>
+          <div class="lamp" id="lamp-client"><span class="bulb"></span><span class="lamp-t">客户端 已就绪</span></div>
+        </div>
+
+        <div class="status" id="status-line">正在等待服务端就绪…（已剩余 240s）</div>
+
+        <!-- v2.1.1：注册提示（服主在 launcher.json 的 register.hint 里写，最多两行，超出省略） -->
+        <div class="fld-err reg-hint hidden" id="err-register-hint"></div>
+
+        <button class="btn-gold" id="btn-main"><span id="btn-main-text">登录游戏</span></button>
+      </div>
+
+      <!-- 快捷工具 -->
+      <div class="pane hidden" data-pane="tools">
+        <div class="tools-grid">
+          <!-- #if !PUBLIC -->
+          <button class="tool" id="btn-test"><b>测试连接</b><small>四端口探测</small></button>
+          <!-- #endif -->
+          <button class="tool" id="btn-checkclient"><b>检查客户端</b><small>sha256 完整性</small></button>
+          <!-- #if !PUBLIC -->
+          <button class="tool" id="btn-gm"><b>打开 GM 网页</b><small>后台管理</small></button>
+          <button class="tool" id="btn-gm-set"><b>GM 设置</b><small>地址 · 四端口 · 令牌</small></button>
+          <!-- #endif -->
+          <button class="tool" id="btn-dir"><b>打开客户端目录</b><small>定位 ARAD.exe</small></button>
+          <button class="tool" id="btn-plugins"><b>打开插件目录</b><small>与 ARAD.exe 同层</small></button>
+          <button class="tool" id="btn-runtime"><b>运行状态</b><small>刷新实时值</small></button>
+          <!-- #if !PUBLIC -->
+          <button class="tool" id="btn-localweb"><b>本地状态页</b><small>127.0.0.1 自检</small></button>
+          <!-- #endif -->
+        </div>
+        <!-- v2.1.0：插件目录 —— 插件 DLL 落在客户端根目录（与 ARAD.exe 同层），
+             由客户端既有的 ijl15 + GameNative.ini [GameNative] Enabled=1 注入，不是 plugins 子目录 -->
+        <div class="rt-panel" id="plugin-panel">
+          <div class="rt-row"><span class="rt-k">插件目录</span><span class="rt-v" id="pl-dir">—</span></div>
+          <div class="rt-row"><span class="rt-k">插件注入</span><span class="rt-v" id="pl-inject">—</span></div>
+          <div class="pl-list" id="pl-list"></div>
+        </div>
+        <!-- v2.1.0：运行状态（四行实时值 + 插件注入，数据全部来自现有 getState / probeServer / getPlugins） -->
+        <div class="rt-panel" id="rt-panel">
+          <div class="rt-row"><span class="rt-k">服务端</span><span class="rt-v" id="rt-server">—</span></div>
+          <div class="rt-row"><span class="rt-k">客户端进程</span><span class="rt-v" id="rt-client">—</span></div>
+          <div class="rt-row"><span class="rt-k">当前账号</span><span class="rt-v" id="rt-account">—</span></div>
+          <div class="rt-row"><span class="rt-k">票据代际</span><span class="rt-v" id="rt-ticket">—</span></div>
+          <div class="rt-row"><span class="rt-k">插件注入</span><span class="rt-v" id="rt-inject">—</span></div>
+        </div>
+        <!-- #if !PUBLIC -->
+        <div class="conn" id="conn-list"></div>
+        <div class="logpane" id="log-pane"></div>
+        <!-- #endif -->
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /.stage -->
+
+  <!-- ========== 底部壁纸缩略图条（独立一行，不浮在卡片上） ========== -->
+  <div class="strip" id="strip">
+    <button class="strip-nav" id="strip-prev" aria-label="上一批壁纸">‹</button>
+    <div class="strip-track" id="strip-track"></div>
+    <button class="strip-nav" id="strip-next" aria-label="下一批壁纸">›</button>
+  </div>
+
+  <!-- ========== 设置弹窗 ========== -->
+  <div class="mask hidden" id="settings-mask">
+    <div class="modal glass" role="dialog" aria-modal="true" aria-label="设置">
+      <div class="modal-head">
+        <h3>设置</h3>
+        <button class="wb" id="btn-close-settings" aria-label="关闭设置"><svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="frow"><label>客户端目录</label>
+          <div class="picked"><input id="set-dir" type="text" spellcheck="false"><button class="mini" id="btn-pick">浏览…</button></div>
+        </div>
+        <!-- #if !PUBLIC -->
+        <div class="frow"><label>注册令牌</label><input id="set-token" type="text" spellcheck="false"></div>
+        <!-- #endif -->
+        <div class="frow"><label>主题</label>
+          <div class="seg small" id="set-theme">
+            <button class="seg-btn active" data-theme="dark">深色</button>
+            <button class="seg-btn" data-theme="light">浅色</button>
+          </div>
+        </div>
+        <div class="hint" id="set-hint">配置写入客户端目录的 launcher.json / client.ini（与原登录器同一套逻辑）。</div>
+      </div>
+      <div class="modal-foot">
+        <button class="mini ghost" id="btn-settings-cancel">取消</button>
+        <button class="mini gold" id="btn-settings-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- #if !PUBLIC -->
+  <!-- ========== GM 服务器设置弹窗（仅内部调试版） ========== -->
+  <div class="mask hidden" id="gm-mask">
+    <div class="modal glass" role="dialog" aria-modal="true" aria-label="GM 服务器设置">
+      <div class="modal-head">
+        <h3>GM 服务器设置</h3>
+        <button class="wb" id="btn-close-gm" aria-label="关闭 GM 设置"><svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="frow"><label>服务器</label><input id="gm-host" type="text" spellcheck="false" placeholder="<YOUR_HOST>"></div>
+        <div class="frow"><label>四端口</label>
+          <div class="ports p4">
+            <input id="gm-chan" type="number" min="1" max="65535" title="频道端口">
+            <input id="gm-game" type="number" min="1" max="65535" title="游戏端口">
+            <input id="gm-port" type="number" min="1" max="65535" title="GM 端口">
+            <input id="gm-web" type="number" min="1" max="65535" title="Web 端口">
+          </div>
+        </div>
+        <div class="frow"><label>注册令牌</label><input id="gm-token" type="text" spellcheck="false"></div>
+        <div class="frow"><label>GM 工作台</label>
+          <div class="picked"><input id="gm-url" type="text" readonly spellcheck="false"><button class="mini" id="btn-gm-open">打开</button></div>
+        </div>
+        <div class="frow"><label>连通性</label>
+          <div class="picked"><button class="mini ghost" id="btn-gm-test">测试四端口</button><span class="gm-result" id="gm-result">未测试</span></div>
+        </div>
+        <div class="hint">GM 工作台地址 = https://服务器:GM端口/gm/ —— 服务端已切 HTTPS 自签证书（S5A9 Dev CA），登录器按证书指纹放行，不再走明文 http；注册令牌只用于 GM API 的请求头。</div>
+      </div>
+      <div class="modal-foot">
+        <button class="mini ghost" id="btn-gm-cancel">取消</button>
+        <button class="mini gold" id="btn-gm-save">保存</button>
+      </div>
+    </div>
+  </div>
+  <!-- #endif -->
+
+  <!-- v1.13：改密（旧口令 → 新口令），走 Core GM 通道 /api/accounts/password（HTTPS） -->
+  <div class="mask hidden" id="cpw-mask">
+    <div class="modal glass" role="dialog" aria-modal="true" aria-label="修改密码">
+      <div class="modal-head">
+        <h3>修改密码</h3>
+        <button class="wb" id="btn-close-cpw" aria-label="关闭改密"><svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="frow"><label>账号</label><input id="cpw-account" type="text" spellcheck="false" placeholder="要改密的账号"></div>
+        <div class="frow"><label>旧密码</label><input id="cpw-old" type="password" spellcheck="false" placeholder="当前密码"></div>
+        <div class="frow"><label>新密码</label><input id="cpw-new" type="password" spellcheck="false" placeholder="6–64 个字符"></div>
+        <div class="frow"><label>确认</label><input id="cpw-confirm" type="password" spellcheck="false" placeholder="再输一次新密码"></div>
+        <div class="hint" id="cpw-result">服务端会先校验旧密码（23103 原生握手），再读 revision 提交；全部走 HTTPS + 证书指纹校验。</div>
+      </div>
+      <div class="modal-foot">
+        <button class="mini ghost" id="btn-cpw-cancel">取消</button>
+        <button class="mini gold" id="btn-cpw-save">提交改密</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 提示条 ========== -->
+  <div class="toasts" id="toasts"></div>
+  <!-- 边缘拖拽命中层（8px），让无边框窗口可以四边缩放 -->
+  <div class="edge" data-edge="n"></div><div class="edge" data-edge="s"></div>
+  <div class="edge" data-edge="w"></div><div class="edge" data-edge="e"></div>
+  <div class="edge corner" data-edge="nw"></div><div class="edge corner" data-edge="ne"></div>
+  <div class="edge corner" data-edge="sw"></div><div class="edge corner" data-edge="se"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

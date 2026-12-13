@@ -1,0 +1,61 @@
+<Project>
+  <!--
+    S5A9 登录器：构建产物自动签名 + 签名校验（不依赖 .ps1 文件，避免本机执行策略/文件被改动导致脚本加载失败）
+
+    背景：本机装了三套防护，对刚编译出来、未签名的 exe 会弹「发布者无法验证 / 打开文件 - 安全警告」；
+    Windows Attachment Manager 同理。签名一次即可消除。曾出现过「签名哈希不匹配的中间产物」混进发布包，
+    所以这里除了签，还要验：Get-AuthenticodeSignature 不是 Valid 就让构建直接失败。
+
+    注意：本项目 $(TargetPath) 指向的是 .dll（apphost 模式下 TargetPath 不是 exe），
+    所以这里一律用 $(TargetDir)$(AssemblyName).exe 定位真正要交付的 exe。
+
+    证书来源：证书库中 Subject 含 S5A9 的代码签名证书（首次由 tools\sign.ps1 生成并写入
+    LocalMachine\Root + TrustedPublisher，pfx 备份在 deploy\s5a9-codesign.pfx）。
+    开源仓库默认关闭签名校验（SignOutput=false）：证书属于本地私有材料，不入仓；
+    需要签名的使用者显式打开：dotnet build -p:SignOutput=true
+  -->
+  <PropertyGroup>
+    <SignOutput Condition="'$(SignOutput)' == ''">false</SignOutput>
+    <SignTimestamp Condition="'$(SignTimestamp)' == ''">http://timestamp.digicert.com</SignTimestamp>
+  </PropertyGroup>
+
+  <!-- ============================ 1) 构建产物：签名 -> 校验 ============================ -->
+  <Target Name="SignS5A9BuildOutput" AfterTargets="Build" Condition="'$(SignOutput)' == 'true'">
+    <PropertyGroup>
+      <_S5A9BuildExe>$(TargetDir)$(AssemblyName).exe</_S5A9BuildExe>
+    </PropertyGroup>
+    <Exec Condition="Exists('$(_S5A9BuildExe)')"
+          Command="powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;$c = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert -ErrorAction SilentlyContinue | Where-Object { $_.Subject -like '*S5A9*' } | Select-Object -First 1; if (-not $c) { exit 0 }; $f = '$(_S5A9BuildExe)'; $s = Get-AuthenticodeSignature -FilePath $f; if ($s.Status -ne 'Valid') { Set-AuthenticodeSignature -FilePath $f -Certificate $c -HashAlgorithm SHA256 -TimestampServer '$(SignTimestamp)' | Out-Null }&quot;"
+          ContinueOnError="true" StandardOutputImportance="low" StandardErrorImportance="low" />
+  </Target>
+
+  <Target Name="VerifyS5A9BuildSignature" AfterTargets="SignS5A9BuildOutput" Condition="'$(SignOutput)' == 'true'">
+    <PropertyGroup>
+      <_S5A9BuildExe>$(TargetDir)$(AssemblyName).exe</_S5A9BuildExe>
+    </PropertyGroup>
+    <Exec Condition="Exists('$(_S5A9BuildExe)')"
+          Command="powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;$f = '$(_S5A9BuildExe)'; $s = Get-AuthenticodeSignature -FilePath $f; Write-Host ('[sign] build artifact: ' + $s.Status + ' / ' + $s.SignerCertificate.Subject + ' / ' + $f); if ($s.Status -ne 'Valid') { exit 1 }&quot;"
+          ContinueOnError="true" StandardOutputImportance="high" StandardErrorImportance="high">
+      <Output TaskParameter="ExitCode" PropertyName="_S5A9BuildSignExitCode" />
+    </Exec>
+    <Error Condition="Exists('$(_S5A9BuildExe)') and '$(_S5A9BuildSignExitCode)' != '0'"
+           Text="Authenticode 校验失败：$(_S5A9BuildExe) 的签名状态不是 Valid，构建中止（防止未签名/坏签名的产物被打包）。修复：确认证书库 Cert:\CurrentUser\My 有 Subject 含 S5A9 的代码签名证书（tools\sign.ps1 可重建）；或临时关闭签名：dotnet build -p:SignOutput=false" />
+  </Target>
+
+  <!-- ============================ 2) 发布产物（单文件）：签名 -> 校验 ============================ -->
+  <Target Name="SignS5A9PublishOutput" AfterTargets="Publish"
+          Condition="'$(SignOutput)' == 'true' and '$(PublishDir)' != ''">
+    <Exec Command="powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;$c = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert -ErrorAction SilentlyContinue | Where-Object { $_.Subject -like '*S5A9*' } | Select-Object -First 1; if (-not $c) { exit 0 }; Get-ChildItem '$(PublishDir)' -Filter *.exe -File | ForEach-Object { $s = Get-AuthenticodeSignature -FilePath $_.FullName; if ($s.Status -ne 'Valid') { Set-AuthenticodeSignature -FilePath $_.FullName -Certificate $c -HashAlgorithm SHA256 -TimestampServer '$(SignTimestamp)' | Out-Null } }&quot;"
+          ContinueOnError="true" StandardOutputImportance="low" StandardErrorImportance="low" />
+  </Target>
+
+  <Target Name="VerifyS5A9PublishSignature" AfterTargets="SignS5A9PublishOutput"
+          Condition="'$(SignOutput)' == 'true' and '$(PublishDir)' != '' and Exists('$(PublishDir)$(AssemblyName).exe')">
+    <Exec Command="powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;$f = '$(PublishDir)$(AssemblyName).exe'; $s = Get-AuthenticodeSignature -FilePath $f; Write-Host ('[sign] publish artifact: ' + $s.Status + ' / ' + $s.SignerCertificate.Subject + ' / ' + $f); if ($s.Status -ne 'Valid') { exit 1 }&quot;"
+          ContinueOnError="true" StandardOutputImportance="high" StandardErrorImportance="high">
+      <Output TaskParameter="ExitCode" PropertyName="_S5A9PublishSignExitCode" />
+    </Exec>
+    <Error Condition="'$(_S5A9PublishSignExitCode)' != '0'"
+           Text="Authenticode 校验失败：$(PublishDir)$(AssemblyName).exe 的签名状态不是 Valid，发布中止（这就是上次「签名哈希不匹配的中间产物」溜出去的口子）。修复：确认证书库有 S5A9 代码签名证书；或 -p:SignOutput=false 整体关闭签名。" />
+  </Target>
+</Project>

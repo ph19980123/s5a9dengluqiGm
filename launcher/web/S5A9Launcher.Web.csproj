@@ -1,0 +1,124 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>S5A9Launcher.Web</AssemblyName>
+    <RootNamespace>S5A9Launcher.Web</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <NoWarn>$(NoWarn);WFO1000;CS8618</NoWarn>
+
+    <!-- 自包含 + 目录式发布：没装 .NET 的机器也能跑。
+         不用 PublishSingleFile：单文件包体是 exe 尾部的 bundle，生成器改图标/版本会重写 PE 资源、
+         把 bundle 尾部冲掉（"possible file corruption / Arithmetic overflow while reading bundle"）。
+         目录式发布的 exe 是普通 PE，改资源安全。 -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <Version>2.1.1.0</Version>
+    <FileVersion>2.1.1.0</FileVersion>
+    <AssemblyVersion>2.1.1.0</AssemblyVersion>
+    <Product>S5A9 登录器</Product>
+    <Description>S5A9 WebView2 富界面登录器</Description>
+    <Company>S5A9 Studio</Company>
+    <Copyright>© S5A9 Studio</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <!-- 只用 WinForms 控件；WPF 控件程序集会把 WindowsBase 5.0 引进来，与 net10 的 4.0 打架（MSB3277），直接摘掉 -->
+    <Reference Remove="Microsoft.Web.WebView2.Wpf" />
+    <Reference Remove="Microsoft.Web.WebView2.Wpf, Version=1.0.4370.26, Culture=neutral, PublicKeyToken=2a8ab48044d2601e" />
+  </ItemGroup>
+
+  <Target Name="S5A9DropWpfReference" AfterTargets="ResolvePackageAssets" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\core\S5A9Launcher.Core.csproj" />
+  </ItemGroup>
+
+  <!-- ui\ 全部是本地静态资源，随 exe 一起分发；运行时经 app.local 虚拟主机映射加载，不联网 -->
+  <ItemGroup>
+    <Content Include="ui\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <!-- 生成器打包时要拿它做默认图标（替换 Logo 图时用用户自己的图） -->
+    <Content Include="app.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <!-- 自签 CA：GM 23103 的证书是 S5A9 Dev CA 签的，随包带着做链校验（S5A9Trust 按文件名加载）
+         开源仓库不携带该 CA：缺失时跳过复制，构建照常通过；运行时缺它会在打开 GM 网页时明确报错。 -->
+    <Content Include="s5a9-ca.crt" Condition="Exists('s5a9-ca.crt')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+  </ItemGroup>
+
+  <!-- ===================================================================
+       对外发行版（-p:PublicBuild=true）：
+         · PUBLIC_BUILD 编译常量：去掉 GM 入口 / 调试日志面板 / 注册令牌输入框 / 原生兜底面板
+         · 版本号抬到 2.1.0.0（生成器 payload 门禁要求 >= 2.0.0）
+         · ui\ 用 tools\strip_public_ui.ps1 按标记剔除敏感区域后再拷进产物
+       =================================================================== -->
+  <PropertyGroup Condition="'$(PublicBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);PUBLIC_BUILD</DefineConstants>
+    <Version>2.1.1.0</Version>
+    <FileVersion>2.1.1.0</FileVersion>
+    <AssemblyVersion>2.1.1.0</AssemblyVersion>
+    <Description>S5A9 登录器（对外发行版）</Description>
+    <PublicUiDir>$(BaseIntermediateOutputPath)public-ui</PublicUiDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PublicBuild)' == 'true'">
+    <Content Remove="ui\**\*.*" />
+    <!-- 原生降级面板整个不参与编译：对外发行版没有它（GM/注册令牌/调试日志都在这上面） -->
+    <Compile Remove="NativePanelForm.cs" />
+  </ItemGroup>
+
+  <!-- 发行版 ui：先用脚本按标记剔除敏感区域，再整目录拷到 bin / publish 下。
+       不用 Content + Link 走 MSBuild 的拷贝管线 —— 那条路在 Remove+Include 混用时会把文件拷成
+       互相错名的碎片（实测出现 ui\app.ico / ui\s5a9-ca.crt / ui\WebView2Loader.dll 三份同名脏文件）。
+       这里显式 Copy：先删旧 ui 目录，再按 RecursiveDir 还原层级，结果可预期。 -->
+  <Target Name="S5A9PublicUiStage" BeforeTargets="AssignTargetPaths" Condition="'$(PublicBuild)' == 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\strip_public_ui.ps1&quot; -Src &quot;$(MSBuildProjectDirectory)\ui&quot; -Dst &quot;$(PublicUiDir)&quot;" />
+  </Target>
+
+  <Target Name="S5A9PublicUiCopy" AfterTargets="Build" Condition="'$(PublicBuild)' == 'true'">
+    <ItemGroup>
+      <_PubUiFiles Include="$(PublicUiDir)\**\*.*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(OutDir)ui" />
+    <Copy SourceFiles="@(_PubUiFiles)" DestinationFiles="@(_PubUiFiles->'$(OutDir)ui\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+    <Message Importance="high" Text="[S5A9] 发行版 ui 已铺到 $(OutDir)ui（@(_PubUiFiles->Count()) 个文件）" />
+  </Target>
+
+  <Target Name="S5A9PublicUiCopyPublish" AfterTargets="Publish" Condition="'$(PublicBuild)' == 'true'">
+    <ItemGroup>
+      <_PubUiFilesPub Include="$(PublicUiDir)\**\*.*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(PublishDir)ui" />
+    <Copy SourceFiles="@(_PubUiFilesPub)" DestinationFiles="@(_PubUiFilesPub->'$(PublishDir)ui\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+    <Message Importance="high" Text="[S5A9] 发行版 ui 已铺到 $(PublishDir)ui（@(_PubUiFilesPub->Count()) 个文件）" />
+  </Target>
+
+</Project>

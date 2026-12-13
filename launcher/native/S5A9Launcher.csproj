@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>S5A9Launcher</AssemblyName>
+    <RootNamespace>S5A9Launcher</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>1.15.4</Version>
+    <FileVersion>1.15.4.0</FileVersion>
+    <Product>再战魔界 S5A9 登录器</Product>
+    <Company>S5A9</Company>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- WFO1000 是 WinForms 设计器序列化提示（皮肤控件全代码构建、不用设计器），不需要处理 -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+  </PropertyGroup>
+
+  <!-- 15101 握手（NativeAuth）的**唯一实现**在 Core 项目里，原生侧链接同一份源文件编进来 ——
+       原生工程不能 ProjectReference Core（Core 反过来 Link 了本目录的 Program.cs/Skin，会成环），
+       用 Compile Include 链接是等效且无环的做法。行为与输出不变。 -->
+  <ItemGroup>
+    <Compile Include="..\core\NativeAuth.cs" Link="Linked\NativeAuth.cs" />
+  </ItemGroup>
+
+  <!-- evidence\ 放的是复现证据与 mock 服务端源码（MockGmSrv\Program.cs 自带 class Program + Main），
+       默认通配编译项会把它们一起编进来 → CS0101/CS0111/CS0579 重复定义。这里显式排除。 -->
+  <ItemGroup>
+    <Compile Remove="evidence\**" />
+    <None Remove="evidence\**" />
+    <EmbeddedResource Remove="evidence\**" />
+    <Page Remove="evidence\**" />
+  </ItemGroup>
+
+  <!-- v1.7 皮肤：壁纸随构建输出到 exe 同级目录（可随时往 wallpaper\ 丢图替换） -->
+  <ItemGroup>
+    <None Update="wallpaper\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- v1.10 HTTPS：随包 CA（GM 工作台 23103 的 TLS 信任锚），必须跟 exe 同级（Link 成 s5a9-ca.crt）
+       开源仓库不携带该 CA（证书不入仓）：文件缺失时跳过复制，构建照常通过；
+       运行时若没有它，登录器会明确报「证书校验失败：随包 CA 缺失」，不会静默放行。 -->
+  <ItemGroup>
+    <None Remove="certs\s5a9-ca.crt" />
+    <Content Include="certs\s5a9-ca.crt" Condition="Exists('certs\s5a9-ca.crt')">
+      <Link>s5a9-ca.crt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>
