@@ -153,12 +153,32 @@ dotnet publish src/Server/DfoServer/DfoServer.csproj \
 
 ### 6.1 一键包（推荐）
 
-发布侧的 **`S5A9-Server-Deploy`** 一键部署包内含 `deploy.sh`，覆盖：建系统用户、建目录、装 .NET 运行时
-（或直接使用自包含发布）、写 systemd unit、生成 TLS 证书、首次设置 GM 管理员口令、配置注册令牌与端口、
-启动并自检。**一键包不在本仓库**（含证书与镜像体积原因），请从发布页获取；
-本仓库的 `deploy/` 只保留可复用的运维脚本（`deploy_restart.py`、`online_guard.py`、
-`rollback_src_sync.py`、`fork_guard.py`、`art_fetch.py`、`npk_extract.py`、`srv.py`），
-它们一律**从环境变量读主机与口令，默认值为空**。
+**成品下载页：<https://github.com/wudi-akk/s5a9/releases/tag/v2.1.1>**（每个包都附同名 `.sha256`）
+
+| 资产 | 体积 | 用途 |
+|---|---|---|
+| `S5A9-Server-Deploy-v2.1.1-linux-x64.zip` | 64.0 MB | 服务端一键部署（Linux x64，含 `app/` 自包含运行时） |
+| `S5A9-Launcher-Release-v2.1.1-win-x64.zip` | 7.3 MB | 登录器（框架依赖，需 .NET 10 桌面运行时） |
+| `S5A9-Launcher-Release-v2.1.1-selfcontained-win-x64.zip` | 94.2 MB | 登录器（自包含，解压即用） |
+| `S5A9-Generator-v1.22.2-win-x64.zip` | 94.7 MB | 品牌包生成器（独立文件夹，整体拷走可用） |
+| `S5A9-GM-Android-v1.0.0.apk` | 57 KB | GM 工作台安卓客户端（内置 CA + 叶子指纹 pin） |
+
+一键包内的 `deploy.sh` 覆盖：预检发行版/依赖、建系统用户与目录、铺 `app/`、**现场签发 CA（10 年）与叶子（3 年，SAN 含实际 IP/域名）**、
+`openssl rand` 生成 GM 令牌与注册令牌、随机 20 位 GM 口令写入 `data/gm-admin.json`（PBKDF2-SHA256 / 210000）、
+渲染并安装 systemd unit、启动并等 `server_ready`、把全部凭据汇总到 `<prefix>/DEPLOY-CREDENTIALS.txt`（0600）。
+**包里不含任何预置证书/私钥/令牌/口令**，`deploy.sh` 开头会自检并拒绝带痕迹的包；部署后跑 `./verify.sh` 自检。
+
+```bash
+unzip S5A9-Server-Deploy-v2.1.1-linux-x64.zip && cd S5A9-Server-Deploy-v2.1.1-linux-x64
+./deploy.sh --dry-run --prefix /opt/s5a9 --host <公网IP或域名> --pvf /path/to/Script.pvf   # 先看计划
+sudo ./deploy.sh      --prefix /opt/s5a9 --host <公网IP或域名> --pvf /path/to/Script.pvf   # 真铺
+sudo ./verify.sh      --prefix /opt/s5a9
+```
+
+> 一键包**不入仓库**（体积与镜像原因），仓库里只保留可复用的运维脚本
+> （`deploy/deploy_restart.py`、`online_guard.py`、`rollback_src_sync.py`、`fork_guard.py`、`art_fetch.py`、`npk_extract.py`、`srv.py`），
+> 它们一律**从环境变量读主机与口令，默认值为空**。
+
 
 ### 6.2 手工步骤
 
