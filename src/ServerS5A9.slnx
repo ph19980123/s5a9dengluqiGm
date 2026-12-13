@@ -1,0 +1,15 @@
+<Solution>
+  <!--
+    S5A9 服务端解决方案。
+      dotnet build ServerS5A9.slnx -c Release
+    DfoServer 是唯一的可执行入口；PvfLib 是 PVF 解析库；
+    ArchitectureCheck 是 Roslyn 分析器（编译期检查分层依赖，不产出运行时程序集）。
+  -->
+  <Folder Name="/Tools/">
+    <Project Path="Tools/ArchitectureCheck/ArchitectureCheck.csproj" />
+    <Project Path="Tools/PvfLib/PvfLib.csproj" />
+  </Folder>
+  <Folder Name="/Server/">
+    <Project Path="Server/DfoServer/DfoServer.csproj" />
+  </Folder>
+</Solution>
