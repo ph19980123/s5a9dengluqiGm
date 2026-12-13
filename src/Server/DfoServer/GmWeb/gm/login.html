@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S5A9 GM 登录</title>
+<link rel="stylesheet" href="/gm/login.css">
+</head>
+<body>
+<main class="card">
+  <h1>S5A9 GM 工作台</h1>
+  <p class="sub">管理员登录 · 口令在本地派生，不上传明文</p>
+  <form id="login-form" autocomplete="off" novalidate>
+    <label for="user">管理员账号</label>
+    <input id="user" name="user" value="admin" maxlength="32" spellcheck="false" autocomplete="username">
+    <label for="password">口令</label>
+    <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required autofocus>
+    <label class="remember"><input id="remember" name="remember" type="checkbox" checked> 记住我（7 天）</label>
+    <button id="submit" type="submit">登录</button>
+  </form>
+  <p id="notice" class="notice" hidden></p>
+  <p class="hint">登录成功后浏览器只保存一个 HttpOnly 会话 Cookie（gm_session）：勾选「记住我」时空闲 12 小时、最长 7 天；不勾选时空闲 2 小时、最长 24 小时。服务端重启不会踢你下线。</p>
+  <p class="hint">连续输错会临时锁定，请稍后再试。如需更强保障，可在服务端启用 TLS 后改用 https 访问。</p>
+</main>
+<script src="/gm/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阿拉德 · S5A9 GM 工作台</title>
+<link rel="stylesheet" href="/gm/styles.css?v=20261212p">
+<link rel="stylesheet" href="/gm/workbench.css?v=20261212p">
+<link rel="stylesheet" href="/gm/polish.css?v=20261212p">
+<script src="/gm/request-state.js?v=20261212p" defer></script>
+<script src="/gm/gm-api-adapter.js?v=20261212p" defer></script>
+<script src="/gm/app.js?v=20261212p" defer></script>
+</head>
+<body>
+<div class="workspace">
+<aside class="sidebar">
+<a class="brand" href="/gm/"><span class="brand-mark">A</span><span>ARAD / ADMIN<small>阿拉德管理工作台</small></span></a>
+<div class="sidebar-label">角色管理</div>
+<nav id="nav">
+<button data-page="overview" class="active"><span class="nav-icon" aria-hidden="true">◈</span>角色概览</button>
+<button data-page="catalog"><span class="nav-icon" aria-hidden="true">▦</span>物品资源库</button>
+<button data-page="wardrobe" title="纸娃娃试穿与写入时装栏"><span class="nav-icon" aria-hidden="true">♧</span>试衣间</button>
+<button data-page="inventory"><span class="nav-icon" aria-hidden="true">▣</span>背包与装备</button>
+<button data-page="mailbox"><span class="nav-icon" aria-hidden="true">✉</span>角色邮箱</button>
+<button data-page="quests"><span class="nav-icon" aria-hidden="true">☷</span>任务管理</button>
+<button data-page="career"><span class="nav-icon" aria-hidden="true">⚔</span>职业与技能</button>
+        <button data-page="register" title="注册限额与名单"><span class="nav-icon" aria-hidden="true">⛿</span>注册策略</button>
+<div class="sidebar-label">全局管理</div>
+<button data-page="audit"><span class="nav-icon" aria-hidden="true">◷</span>操作记录</button>
+</nav>
+<div class="sidebar-bottom">
+<div class="index-state">S5A9 服务端 · 本地写操作<br>发物品 / 等级 / 金币 / 公告 / 踢人 / 任务 / 转职 / 试衣间</div>
+<div class="profile"><div class="avatar">GM</div><div><strong>本地管理员</strong><small>服务端统一校验</small></div></div>
+</div>
+</aside>
+<div class="main-shell">
+<header class="topbar">
+<button id="navToggle" class="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="nav">☰</button>
+<div class="topbar-title"><span class="breadcrumb">GM 工作台 / </span><strong id="pageTitle">角色概览</strong></div>
+<div class="top-actions">
+<span id="connectionStatus" class="local-badge"><i></i> 正在连接</span>
+<button id="refresh" class="quiet">刷新当前数据</button>
+<button id="theme" class="theme-button" title="切换明暗主题">◐</button>
+</div>
+</header>
+<main>
+<section class="page-heading">
+<div>
+<p class="eyebrow">OPERATIONS / S5A9</p>
+<h1 id="pageHeading">角色概览</h1>
+<p id="status" class="muted">正在连接服务端…</p>
+</div>
+<span class="edition">VERSION <b>S5A9</b></span>
+</section>
+<section class="context-panel">
+<div class="context-row">
+<div class="account-picker">
+<label for="accountQuery">查找登录账号</label>
+<form id="accountSearchForm" class="search">
+<input id="accountQuery" placeholder="输入登录账号（首版只按账号名过滤）">
+<button id="accountSearch" type="submit" class="quiet">查找</button>
+</form>
+<select id="accounts" aria-label="选择登录账号"></select>
+</div>
+<div class="selected-account"><small>当前管理角色</small><select id="characters" aria-label="选择角色"></select></div>
+</div>
+<p id="recipientDetails" class="recipient-details">请选择账号与角色。</p>
+</section>
+<section id="feedback" class="feedback" role="status" hidden>
+<span id="feedbackText"></span>
+<button id="dismissFeedback" class="quiet" aria-label="关闭提示">关闭</button>
+</section>
+<div class="sync-bar">
+<span id="syncText" role="status">正在连接…</span>
+<div>
+<button id="autoSync" class="text-button" aria-pressed="true">心跳：开</button>
+<button id="syncNow" class="quiet">↻ 更新当前页</button>
+<kbd>Alt R</kbd>
+</div>
+</div>
+<div id="content" aria-live="polite"></div>
+<footer class="page-footer"><span>ARAD / S5A9 GM</span><span>本地写操作 · 所有操作二次确认并写审计</span></footer>
+</main>
+</div>
+</div>
+<button id="floatingRefresh" class="floating-refresh" title="更新当前页 · Alt+R" aria-label="更新当前页">↻<span>更新</span></button>
+<div id="navMask" class="nav-mask" hidden></div>
+<div id="toasts" class="toasts" role="status"></div>
+</body>
+</html>
