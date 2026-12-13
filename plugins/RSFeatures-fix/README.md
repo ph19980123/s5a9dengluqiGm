@@ -4,8 +4,12 @@
 三处增量改动。**上游代码没有对应修复**：`skyhen/95JP-Store` HEAD `42cb5517` 该文件与 2026-12-06 的运行包
 逐字节相同，仍只有「`SetWindowsHookEx` + `PostMessage`」一条路线。
 
-- 补丁：[`patches/features.cpp.v4v5v6.patch`](patches/features.cpp.v4v5v6.patch)（相对上游的 unified diff，20 个 hunk）
+- 补丁：[`patches/features.cpp.v4v5v6.patch`](patches/features.cpp.v4v5v6.patch)
+  （相对上游 `a/src/features.cpp` 的 unified diff，20 个 hunk，22,331 B / `D77FBE0C8D4DA603…`）
 - 适用：`插件/RSFeatures` 独立构建（`src/RS.vcxproj`，Win32 / Release，MSVC v143）
+- **补丁已实测可套**：在干净的上游副本上 `git apply --check` / `git apply` 均返回 0，套完归一化换行后
+  sha256 = `BD7969B49647C3D96B4B23C14BB0C5050B68BC5E2E0A4AEB3F998FBB15EB5BC6`，与出厂 `RS.dll` 对应源码逐字节一致
+  （`git apply` 会按本机 `core.autocrlf` 把 LF 写成 CRLF，属正常差异）
 - **不随包分发**官方资源（`RSFeatures\*.xui` 由 PVF 提供、`ImagePacks2\*.NPK` 由客户端提供），本目录只有源码补丁
 
 ## 1. 现场症状（三阶段，逐版收口）
